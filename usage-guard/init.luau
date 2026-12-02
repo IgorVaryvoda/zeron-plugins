@@ -1,6 +1,7 @@
 --!strict
--- Usage Guard — live quota & reset countdown HUD in Zeron's title bar,
--- plus full provider/window breakdown and saved account switcher.
+-- Usage Guard — live quota & reset countdown HUD in Zeron's title bar.
+-- Filters out stale/expired windows from turned-off providers and lets you
+-- Hide/Show any provider in one click (persisted across restarts).
 
 local zeron = require("./zeron")("usage-guard")
 local Badge = require("@ds/badge").Badge
@@ -37,10 +38,17 @@ type AccountRow = {
 	plan: string?,
 }
 
+local only_providers_setting = zeron.setting("only_providers")
 local warn_below_setting = zeron.setting("warn_below")
 local auto_rotate_setting = zeron.setting("auto_rotate")
 local notify_auth_setting = zeron.setting("notify_auth")
 local shortcut_setting = zeron.setting("shortcut")
+
+local hidden_store = zeron.store("hidden_providers", {} :: { [string]: boolean })
+local hidden_state = ui.state("usage_guard.hidden", (function(): { [string]: boolean }
+	local saved = hidden_store:peek()
+	return if type(saved) == "table" then table.clone(saved) else {}
+end)())
 
 local usage_state = ui.state("usage_guard.usage", {} :: { UsageRow })
 local accounts_state = ui.state("usage_guard.accounts", {} :: { AccountRow })
@@ -50,13 +58,82 @@ local now_tick = ui.state("usage_guard.now", os.time())
 
 local svc = zeron.service()
 
+local function trim(s: string): string
+	return (string.gsub(string.gsub(s, "^%s+", ""), "%s+$", ""))
+end
+
+local function normalize_ts(ts: number?): number?
+	if type(ts) ~= "number" or ts <= 0 then
+		return nil
+	end
+	return if ts > 100000000000 then math.floor(ts / 1000) else math.floor(ts)
+end
+
+local function is_stale_window(w: UsageWindow, now_s: number): boolean
+	local rst = normalize_ts(w.resets_at)
+	-- A reset timestamp more than 5 minutes in the past means Zeron hasn't refreshed this disabled provider.
+	return rst ~= nil and rst < (now_s - 300)
+end
+
+local function is_stale_usage(u: UsageRow, now_s: number): boolean
+	local fetched = normalize_ts(u.fetched_at)
+	if fetched ~= nil and (now_s - fetched) > (12 * 3600) then
+		return true
+	end
+	if type(u.windows) == "table" and #u.windows > 0 then
+		local any_fresh = false
+		for _, w in u.windows do
+			if not is_stale_window(w, now_s) then
+				any_fresh = true
+				break
+			end
+		end
+		if not any_fresh then
+			return true
+		end
+	end
+	return false
+end
+
+local function is_provider_visible(provider: string, hidden_map: { [string]: boolean }, only_raw: any): boolean
+	local p = string.lower(provider)
+	if hidden_map[p] == true then
+		return false
+	end
+	if type(only_raw) == "string" and trim(only_raw) ~= "" then
+		for part in string.gmatch(only_raw .. ",", "([^,]+),") do
+			local item = string.lower(trim(part))
+			if item ~= "" and item == p then
+				return true
+			end
+		end
+		return false
+	end
+	return true
+end
+
 local function sync_prefs_to_service()
 	svc:call("sync_prefs", {
 		auto_rotate = auto_rotate_setting:peek() == true,
 		notify_auth = notify_auth_setting:peek() ~= false,
 		warn_below = warn_below_setting:peek(),
+		hidden_providers = hidden_state:peek(),
+		only_providers = if type(only_providers_setting:peek()) == "string" then only_providers_setting:peek() else "",
 	}):after(nil, function(_err: any)
 	end)
+end
+
+local function set_provider_hidden(provider: string, hide: boolean)
+	local next_map = table.clone(hidden_state:peek())
+	local p = string.lower(provider)
+	if hide then
+		next_map[p] = true
+	else
+		next_map[p] = nil
+	end
+	hidden_state:set(next_map)
+	hidden_store:set(next_map)
+	sync_prefs_to_service()
 end
 
 zeron.on_setting(function()
@@ -105,10 +182,10 @@ svc:on("rotated", function(data: any)
 end)
 
 local function format_reset(resets_at_ms: number?, now_s: number): string
-	if type(resets_at_ms) ~= "number" or resets_at_ms <= 0 then
+	local target_s = normalize_ts(resets_at_ms)
+	if not target_s then
 		return ""
 	end
-	local target_s = if resets_at_ms > 100000000000 then math.floor(resets_at_ms / 1000) else math.floor(resets_at_ms)
 	local left = target_s - now_s
 	if left <= 0 then
 		return "resetting"
@@ -133,6 +210,7 @@ local function refresh_now()
 	refreshing:set(true)
 	zeron.usage_refresh():after(function()
 		refreshing:set(false)
+		now_tick:set(os.time())
 		load_snapshot()
 		zeron.toast(zeron.s("toast.refreshed"))
 	end, function(err: any)
@@ -184,15 +262,17 @@ type MergedCard = {
 	active: boolean,
 	switchable: boolean,
 	signed_out: boolean,
+	stale: boolean,
 	email: string?,
 	plan: string?,
 	error: string?,
 	windows: { UsageWindow },
 }
 
-local function build_cards(usages: { UsageRow }, accounts: { AccountRow }): { MergedCard }
+local function build_cards(usages: { UsageRow }, accounts: { AccountRow }, hidden_map: { [string]: boolean }, only_raw: any, now_s: number): ({ MergedCard }, { string })
 	local by_key: { [string]: MergedCard } = {}
 	local order: { string } = {}
+	local hidden_seen: { [string]: boolean } = {}
 
 	local function get_or_add(provider: string, account: string): MergedCard
 		local k = `{provider}:{account}`
@@ -204,6 +284,7 @@ local function build_cards(usages: { UsageRow }, accounts: { AccountRow }): { Me
 				active = false,
 				switchable = false,
 				signed_out = false,
+				stale = false,
 				email = nil,
 				plan = nil,
 				error = nil,
@@ -216,25 +297,43 @@ local function build_cards(usages: { UsageRow }, accounts: { AccountRow }): { Me
 
 	for _, a in accounts do
 		if type(a) == "table" and type(a.provider) == "string" and type(a.account) == "string" then
-			local c = get_or_add(a.provider, a.account)
-			c.active = a.active == true
-			c.switchable = a.switchable == true
-			c.signed_out = a.signed_out == true
-			c.email = a.email or a.name
-			c.plan = a.plan or c.plan
+			if not is_provider_visible(a.provider, hidden_map, only_raw) then
+				hidden_seen[string.lower(a.provider)] = true
+			else
+				local c = get_or_add(a.provider, a.account)
+				c.active = a.active == true
+				c.switchable = a.switchable == true
+				c.signed_out = a.signed_out == true
+				c.email = a.email or a.name
+				c.plan = a.plan or c.plan
+			end
 		end
 	end
 
 	for _, u in usages do
 		if type(u) == "table" and type(u.provider) == "string" and type(u.account) == "string" then
-			local c = get_or_add(u.provider, u.account)
-			if u.active then
-				c.active = true
-			end
-			c.plan = u.plan or c.plan
-			c.error = u.error
-			if type(u.windows) == "table" then
-				c.windows = u.windows
+			local stale = is_stale_usage(u, now_s)
+			if not is_provider_visible(u.provider, hidden_map, only_raw) or stale then
+				if hidden_map[string.lower(u.provider)] then
+					hidden_seen[string.lower(u.provider)] = true
+				end
+			else
+				local c = get_or_add(u.provider, u.account)
+				if u.active then
+					c.active = true
+				end
+				c.plan = u.plan or c.plan
+				c.error = u.error
+				c.stale = stale
+				if type(u.windows) == "table" then
+					local fresh_w: { UsageWindow } = {}
+					for _, w in u.windows do
+						if not is_stale_window(w, now_s) then
+							table.insert(fresh_w, w)
+						end
+					end
+					c.windows = fresh_w
+				end
 			end
 		end
 	end
@@ -252,7 +351,20 @@ local function build_cards(usages: { UsageRow }, accounts: { AccountRow }): { Me
 		end
 		return a.account < b.account
 	end)
-	return out
+
+	local hidden_list: { string } = {}
+	for p in hidden_map do
+		if hidden_map[p] == true then
+			hidden_seen[p] = true
+		end
+	end
+	for p in hidden_seen do
+		if hidden_map[p] == true then
+			table.insert(hidden_list, p)
+		end
+	end
+	table.sort(hidden_list)
+	return out, hidden_list
 end
 
 local function AccountCard(card: MergedCard): Node
@@ -295,16 +407,30 @@ local function AccountCard(card: MergedCard): Node
 					}
 					else nil,
 			},
-			if not card.active and card.switchable and not card.signed_out
-				then Button {
-					zeron.t("dialog.switch"),
+			ui.row {
+				items = "center",
+				gap = "$space.1",
+				shrink = 0,
+				if not card.active and card.switchable and not card.signed_out
+					then Button {
+						zeron.t("dialog.switch"),
+						size = "xs",
+						tone = "secondary",
+						on_click = function()
+							switch_to(card.provider, card.account)
+						end,
+					}
+					else nil,
+				Button {
+					"Hide",
 					size = "xs",
-					tone = "secondary",
+					tone = "ghost",
 					on_click = function()
-						switch_to(card.provider, card.account)
+						set_provider_hidden(card.provider, true)
+						zeron.toast(`Hidden {card.provider} from Usage Guard`)
 					end,
-				}
-				else nil,
+				},
+			},
 		},
 		if card.error
 			then ui.text {
@@ -380,20 +506,37 @@ zeron.place {
 			end
 		end)
 
+		local view_computed = ui.computed(function(): { cards: { MergedCard }, hidden: { string } }
+			local cards, hidden = build_cards(
+				usage_state:get(),
+				accounts_state:get(),
+				hidden_state:get(),
+				only_providers_setting:get(),
+				now_tick:get()
+			)
+			return { cards = cards, hidden = hidden }
+		end)
+
 		local cards_computed = ui.computed(function(): { MergedCard }
-			return build_cards(usage_state:get(), accounts_state:get())
+			return view_computed:get().cards
+		end)
+
+		local hidden_computed = ui.computed(function(): { string }
+			return view_computed:get().hidden
 		end)
 
 		local summary = ui.computed(function(): { text: string, tone: string }
 			local usages = usage_state:get()
 			local accounts = accounts_state:get()
+			local hidden_map = hidden_state:get()
+			local only_raw = only_providers_setting:get()
 			local now_s = now_tick:get()
 			local warn_v = warn_below_setting:get()
 			local warn_at = if type(warn_v) == "number" then warn_v else 15
 
 			local any_err = false
 			for _, a in accounts do
-				if a.active and a.signed_out then
+				if a.active and a.signed_out and is_provider_visible(a.provider, hidden_map, only_raw) then
 					any_err = true
 				end
 			end
@@ -403,20 +546,22 @@ zeron.place {
 			local lowest_provider: string? = nil
 
 			for _, u in usages do
-				if u.active then
+				if u.active and is_provider_visible(u.provider, hidden_map, only_raw) and not is_stale_usage(u, now_s) then
 					if u.error then
 						any_err = true
 					end
 					if type(u.windows) == "table" then
 						for _, w in u.windows do
-							local rem = if type(w.remaining) == "number"
-								then w.remaining
-								elseif type(w.used) == "number" then (100 - w.used)
-								else nil
-							if rem ~= nil and (lowest == nil or rem < lowest) then
-								lowest = rem
-								lowest_reset = w.resets_at
-								lowest_provider = u.provider
+							if not is_stale_window(w, now_s) then
+								local rem = if type(w.remaining) == "number"
+									then w.remaining
+									elseif type(w.used) == "number" then (100 - w.used)
+									else nil
+								if rem ~= nil and (lowest == nil or rem < lowest) then
+									lowest = rem
+									lowest_reset = w.resets_at
+									lowest_provider = u.provider
+								end
 							end
 						end
 					end
@@ -507,7 +652,7 @@ zeron.place {
 							color = "$text.tertiary",
 						}, ui.scroll {
 							w_full = true,
-							max_h = 380,
+							max_h = 360,
 							ui.column {
 								w_full = true,
 								gap = "$space.2",
@@ -517,6 +662,36 @@ zeron.place {
 									end,
 								}),
 							},
+						}),
+						ui.show(function(): boolean
+							return #hidden_computed:get() > 0
+						end, ui.row {
+							w_full = true,
+							pt = "$space.2",
+							border_sides = { 1, 0, 0, 0 },
+							border_color = "$border.subtle",
+							items = "center",
+							gap = "$space.1",
+							wrap = true,
+							ui.text {
+								"Hidden:",
+								text_size = "$font.size.xs",
+								color = "$text.tertiary",
+							},
+							ui.each(hidden_computed, function(p: string): Node
+								return Button {
+									`Show {p}`,
+									size = "xs",
+									tone = "ghost",
+									on_click = function()
+										set_provider_hidden(p, false)
+									end,
+								}
+							end, {
+								key = function(p: string): string
+									return p
+								end,
+							}),
 						}),
 					}
 				end,

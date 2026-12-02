@@ -1,11 +1,13 @@
 --!strict
--- Sirvant PR Radar — live open PRs, CI verdicts, review decisions & VibeQ task linkage.
+-- Sirvant PR Radar — actionable open PR, CI verdict & Sirvant review HUD.
+-- Trigger live Sirvant PR reviews or drop a PR-fix prompt straight into chat.
 
 local zeron = require("./zeron")("sirvant-pr-radar")
 local Badge = require("@ds/badge").Badge
 local Button = require("@ds/button")
 local Dialog = require("@ds/dialog").Dialog
 local FadeText = require("@ds/fade_text")
+local SearchField = require("@ds/search_field")
 local Tabs = require("@ds/tabs")
 
 local BASE_URL = "https://work.sirv.studio"
@@ -35,7 +37,9 @@ local counts_state = ui.state("sirvant_pr.counts", { openPrs = 0, failingPrs = 0
 local conn_error = ui.state("sirvant_pr.err", nil :: string?)
 local loading = ui.state("sirvant_pr.loading", false)
 local modal_open = ui.state("sirvant_pr.open", false)
-local active_tab = ui.state("sirvant_pr.tab", "attention")
+local active_tab = ui.state("sirvant_pr.tab", "broken")
+local search_query = ui.state("sirvant_pr.search", "")
+local reviewing_pr = ui.state("sirvant_pr.reviewing", nil :: number?)
 
 local prev_alert_state: { [number]: string } = {}
 local hydrated = false
@@ -47,6 +51,29 @@ end
 local function get_token(): string
 	local t = token_setting:peek()
 	return if type(t) == "string" then trim(t) else ""
+end
+
+local function is_broken(pr: PrItem): boolean
+	return pr.verdict == "failed" or pr.verdict == "failure" or pr.reviewDecision == "changes_requested"
+end
+
+local function is_ready(pr: PrItem): boolean
+	return not pr.draft and (pr.verdict == "passed" or pr.verdict == "success") and pr.reviewDecision ~= "changes_requested"
+end
+
+local function sort_rank(pr: PrItem): number
+	if pr.verdict == "failed" or pr.verdict == "failure" then
+		return 1
+	elseif pr.reviewDecision == "changes_requested" then
+		return 2
+	elseif pr.verdict == "running" or pr.verdict == "pending" then
+		return 3
+	elseif not pr.draft and (pr.verdict == "passed" or pr.verdict == "success") then
+		return 4
+	elseif pr.draft then
+		return 6
+	end
+	return 5
 end
 
 local function fetch_summary()
@@ -75,7 +102,7 @@ local function fetch_summary()
 				if type(pr) == "table" and type(pr.number) == "number" then
 					local checks = if type(pr.checks) == "table" then pr.checks else {}
 					local task_obj = if type(pr.task) == "table" then pr.task else nil
-					local verdict = tostring(checks.verdict or "unknown")
+					local verdict = tostring(checks.verdict or "none")
 					local review = tostring(pr.reviewDecision or "")
 					local item: PrItem = {
 						number = pr.number,
@@ -106,6 +133,13 @@ local function fetch_summary()
 					prev_alert_state[item.number] = sig
 				end
 			end
+			table.sort(list, function(a: PrItem, b: PrItem): boolean
+				local ra, rb = sort_rank(a), sort_rank(b)
+				if ra ~= rb then
+					return ra < rb
+				end
+				return a.number > b.number
+			end)
 			prs_state:set(list)
 			local c = if type(res.json.counts) == "table" then res.json.counts else {}
 			counts_state:set({
@@ -123,6 +157,51 @@ local function fetch_summary()
 		loading:set(false)
 		conn_error:set(tostring(err))
 	end)
+end
+
+local function trigger_sirvant_review(pr: PrItem)
+	local tok = get_token()
+	if tok == "" or reviewing_pr:peek() ~= nil then
+		return
+	end
+	reviewing_pr:set(pr.number)
+	ui.fetch(`{BASE_URL}/api/github/pr-review`, {
+		method = "POST",
+		headers = {
+			["Authorization"] = `Bearer {tok}`,
+			["Content-Type"] = "application/json",
+			["Accept"] = "application/json",
+		},
+		body = ui.json.encode({ number = pr.number }),
+	}):after(function(res: any)
+		reviewing_pr:set(nil)
+		if res and res.ok then
+			local dup = type(res.json) == "table" and res.json.duplicate == true
+			zeron.toast(if dup then `Sirvant review already running for PR #{pr.number}` else `Started Sirvant review for PR #{pr.number}`)
+		else
+			local msg = if res and type(res.json) == "table" and res.json.error then tostring(res.json.error) else `HTTP {res and res.status or "?"}`
+			zeron.toast(`PR #{pr.number}: {msg}`)
+		end
+	end, function(err: any)
+		reviewing_pr:set(nil)
+		zeron.toast(`PR review failed: {tostring(err)}`)
+	end)
+end
+
+local function compose_pr_action(pr: PrItem)
+	local target = if pr.url ~= "" then pr.url else `PR #{pr.number}`
+	local branch_part = if pr.branch ~= "" then ` (branch \`{pr.branch}\`)` else ""
+	local prompt
+	if is_broken(pr) then
+		prompt = `Fix {target}{branch_part}: inspect failing checks and Sirvant review findings, fix with TDD, and monitor until green.`
+	elseif is_ready(pr) then
+		prompt = `Check {target}{branch_part}: verify Sirvant review & checks are clean and merge if ready.`
+	else
+		prompt = `Inspect {target}{branch_part}: check CI/review status and handle any remaining findings.`
+	end
+	zeron.compose(prompt)
+	modal_open:set(false)
+	zeron.toast(`Added PR #{pr.number} prompt to composer`)
 end
 
 zeron.on_setting(function(id: string)
@@ -158,18 +237,40 @@ local function verdict_tone(v: string): "success" | "danger" | "warning" | "neut
 	return "neutral"
 end
 
+local function matches_query(pr: PrItem, q: string): boolean
+	if q == "" then
+		return true
+	end
+	local lq = string.lower(q)
+	if string.find(tostring(pr.number), lq, 1, true) then
+		return true
+	end
+	if string.find(string.lower(pr.title), lq, 1, true) then
+		return true
+	end
+	if pr.branch ~= "" and string.find(string.lower(pr.branch), lq, 1, true) then
+		return true
+	end
+	if pr.taskTitle and string.find(string.lower(pr.taskTitle), lq, 1, true) then
+		return true
+	end
+	return false
+end
+
 local function PrRow(pr: PrItem): Node
+	local broken = is_broken(pr)
+	local ready = is_ready(pr)
 	return ui.column {
 		w_full = true,
-		gap = "$space.1",
+		gap = "$space.2",
 		px = "$space.3",
 		py = "$space.2",
 		rounded = "$radius.md",
 		bg = "$surface.sunken",
 		border = 1,
-		border_color = if pr.verdict == "failed"
+		border_color = if broken
 			then "$zeron.tone.danger.edge"
-			elseif pr.needsAttention then "$zeron.tone.warning.edge"
+			elseif ready then "$zeron.tone.success.edge"
 			else "$border.subtle",
 		ui.row {
 			w_full = true,
@@ -200,6 +301,29 @@ local function PrRow(pr: PrItem): Node
 				items = "center",
 				gap = "$space.1",
 				shrink = 0,
+				Button {
+					if broken then "Fix in chat" elseif ready then "Merge in chat" else "To chat",
+					size = "xs",
+					tone = if broken then "primary" else "secondary",
+					on_click = function()
+						compose_pr_action(pr)
+					end,
+				},
+				Button {
+					"Sirvant",
+					size = "xs",
+					tone = "ghost",
+					busy = function(): boolean
+						return reviewing_pr:get() == pr.number
+					end,
+					disabled = function(): boolean
+						local r = reviewing_pr:get()
+						return r ~= nil and r ~= pr.number
+					end,
+					on_click = function()
+						trigger_sirvant_review(pr)
+					end,
+				},
 				if pr.taskId
 					then Button {
 						"Task",
@@ -214,7 +338,7 @@ local function PrRow(pr: PrItem): Node
 					then Button {
 						"PR",
 						size = "xs",
-						tone = "secondary",
+						tone = "ghost",
 						on_click = function()
 							zeron.open_url(pr.url)
 						end,
@@ -239,10 +363,11 @@ local function PrRow(pr: PrItem): Node
 				}
 				else nil,
 			if pr.draft then Badge { "draft", tone = "neutral", size = "sm" } else nil,
-			if pr.taskTitle then Badge { pr.taskTitle, tone = "info", size = "sm" } elseif not pr.draft then Badge { "unlinked", tone = "warning", size = "sm" } else nil,
+			if pr.taskTitle then Badge { pr.taskTitle, tone = "info", size = "sm" } else nil,
 			if pr.branch ~= ""
-				then ui.text {
+				then FadeText {
 					pr.branch,
+					grow = 1,
 					font = "$font.mono",
 					text_size = "$font.size.xs",
 					color = "$text.tertiary",
@@ -271,14 +396,47 @@ zeron.place {
 			end
 		end)
 
-		local attention_prs = ui.computed(function(): { PrItem }
+		local broken_prs = ui.computed(function(): { PrItem }
+			local q = trim(search_query:get())
 			local out: { PrItem } = {}
 			for _, pr in prs_state:get() do
-				if pr.needsAttention then
+				if is_broken(pr) and matches_query(pr, q) then
 					table.insert(out, pr)
 				end
 			end
 			return out
+		end)
+
+		local ready_prs = ui.computed(function(): { PrItem }
+			local q = trim(search_query:get())
+			local out: { PrItem } = {}
+			for _, pr in prs_state:get() do
+				if is_ready(pr) and matches_query(pr, q) then
+					table.insert(out, pr)
+				end
+			end
+			return out
+		end)
+
+		local all_filtered = ui.computed(function(): { PrItem }
+			local q = trim(search_query:get())
+			local out: { PrItem } = {}
+			for _, pr in prs_state:get() do
+				if matches_query(pr, q) then
+					table.insert(out, pr)
+				end
+			end
+			return out
+		end)
+
+		local broken_total = ui.computed(function(): number
+			local n = 0
+			for _, pr in prs_state:get() do
+				if is_broken(pr) then
+					n += 1
+				end
+			end
+			return n
 		end)
 
 		local pill = ui.computed(function(): { text: string, tone: string }
@@ -286,12 +444,9 @@ zeron.place {
 				return { text = "PRs: setup", tone = "neutral" }
 			end
 			local c = counts_state:get()
-			local att = #attention_prs:get()
-			if c.failingPrs > 0 then
-				return { text = `PRs: {c.failingPrs} fail · {c.openPrs} open`, tone = "danger" }
-			end
-			if att > 0 then
-				return { text = `PRs: {att} attn · {c.openPrs} open`, tone = "warning" }
+			local b = broken_total:get()
+			if b > 0 then
+				return { text = `PRs: {b} fail · {c.openPrs} open`, tone = "danger" }
 			end
 			return { text = `PRs: {c.openPrs} open`, tone = if c.openPrs > 0 then "success" else "neutral" }
 		end)
@@ -318,8 +473,6 @@ zeron.place {
 						local t = pill:get().tone
 						if t == "danger" then
 							return "$zeron.tone.danger.ink"
-						elseif t == "warning" then
-							return "$zeron.tone.warning.ink"
 						elseif t == "success" then
 							return "$zeron.tone.success.ink"
 						end
@@ -378,22 +531,35 @@ zeron.place {
 								end,
 							},
 						}),
+						SearchField {
+							value = search_query,
+							placeholder = "Filter by #number, title, or branch…",
+							size = "sm",
+							w_full = true,
+						},
 						Tabs {
 							value = active_tab,
 							rule = true,
 							options = {
 								{
-									value = "attention",
-									label = "Needs Attention",
+									value = "broken",
+									label = "Failing / Changes",
 									count = function(): number
-										return #attention_prs:get()
+										return #broken_prs:get()
+									end,
+								},
+								{
+									value = "ready",
+									label = "Ready",
+									count = function(): number
+										return #ready_prs:get()
 									end,
 								},
 								{
 									value = "all",
 									label = "All Open",
 									count = function(): number
-										return #prs_state:get()
+										return #all_filtered:get()
 									end,
 								},
 							},
@@ -405,31 +571,51 @@ zeron.place {
 								w_full = true,
 								gap = "$space.2",
 								ui.show(function(): boolean
-									return active_tab:get() == "attention"
+									return active_tab:get() == "broken"
 								end, ui.show(function(): boolean
-									return #attention_prs:get() == 0
+									return #broken_prs:get() == 0
 								end, ui.text {
-									"No PRs currently failing checks or requesting changes.",
+									"No failing checks or requested changes.",
 									text_size = "$font.size.sm",
 									color = "$text.tertiary",
 								}, ui.column {
 									w_full = true,
 									gap = "$space.2",
-									ui.each(attention_prs, PrRow, {
+									ui.each(broken_prs, PrRow, {
 										key = function(pr: PrItem): string
 											return tostring(pr.number)
 										end,
 									}),
-								}), ui.show(function(): boolean
-									return #prs_state:get() == 0
+								})),
+								ui.show(function(): boolean
+									return active_tab:get() == "ready"
+								end, ui.show(function(): boolean
+									return #ready_prs:get() == 0
 								end, ui.text {
-									"No open pull requests.",
+									"No passing non-draft PRs right now.",
 									text_size = "$font.size.sm",
 									color = "$text.tertiary",
 								}, ui.column {
 									w_full = true,
 									gap = "$space.2",
-									ui.each(prs_state, PrRow, {
+									ui.each(ready_prs, PrRow, {
+										key = function(pr: PrItem): string
+											return tostring(pr.number)
+										end,
+									}),
+								})),
+								ui.show(function(): boolean
+									return active_tab:get() == "all"
+								end, ui.show(function(): boolean
+									return #all_filtered:get() == 0
+								end, ui.text {
+									"No matching open pull requests.",
+									text_size = "$font.size.sm",
+									color = "$text.tertiary",
+								}, ui.column {
+									w_full = true,
+									gap = "$space.2",
+									ui.each(all_filtered, PrRow, {
 										key = function(pr: PrItem): string
 											return tostring(pr.number)
 										end,

@@ -1,5 +1,6 @@
 --!strict
--- Prompt Chips — one-click constraint chips & /slash expanders in Zeron's composer.
+-- Prompt Chips — crisp single-line intent chips & /slash expanders in Zeron's composer.
+-- Focuses exclusively on per-prompt overrides (not rules/skills already invoked automatically).
 
 local zeron = require("./zeron")("prompt-chips")
 local Icon = require("@ds/icon")
@@ -13,35 +14,36 @@ type Chip = {
 
 local DEFAULT_CHIPS: { Chip } = {
 	{
-		trigger = "/dream",
-		label = "Dream Team",
-		text = "Use Dream Team split: Claude Opus 5.5 for frontend/UI, Gemini 4 Neon for backend/architecture. Do not use Codex.",
-	},
-	{
-		trigger = "/coord",
-		label = "Coordinator",
-		text = "Coordinate landings through the active coordinator session; never run parallel typecheck/tests/gates outside the shared heavy queue.",
+		trigger = "/audit",
+		label = "Audit only",
+		text = "Read-only investigation only: diagnose root cause and report concrete options. Do not edit files yet.",
+		intent = true,
 	},
 	{
 		trigger = "/keep",
-		label = "Keep Chrome",
-		text = "Preserve existing real app chrome, design-system primitives, and unified registries — do not invent custom Tailwind or off-palette colors.",
+		label = "Keep chrome",
+		text = "Preserve existing app chrome, design-system primitives, and registries — touch only the specific area requested.",
 		intent = true,
 	},
 	{
-		trigger = "/audit",
-		label = "Audit Only",
-		text = "Read-only investigation only: inspect, diagnose root cause, and report findings. Do not edit files yet.",
-		intent = true,
+		trigger = "/noland",
+		label = "Don't land",
+		text = "Commit on a branch and stop for my review — do not land on dev or push.",
 	},
 	{
-		trigger = "/tdd",
-		label = "Strict TDD",
-		text = "Use red-green TDD testing observable behavior through public interfaces; mock only paid external APIs.",
+		trigger = "/nogate",
+		label = "No gates",
+		text = "Small low-risk edit: skip heavy gates and VibeQ boilerplate.",
+	},
+	{
+		trigger = "/browser",
+		label = "Verify live",
+		text = "Verify the fix live in the browser and attach a screenshot before reporting done.",
+		intent = true,
 	},
 	{
 		trigger = "/short",
-		label = "Short Reply",
+		label = "Short",
 		text = "Keep the final reply ultra-concise and copy-ready (2-3 sentences max).",
 	},
 }
@@ -113,7 +115,7 @@ local function append_chip(chip: Chip)
 	zeron.toast(zeron.s("toast.added", { label = chip.label }))
 end
 
--- Live /slash trigger expansion (e.g. "/dream " or standalone "/dream\n")
+-- Live /slash trigger expansion (e.g. "/audit " or "/noland\n")
 local last_expanded = ""
 ui.effect(function()
 	local d = zeron.draft()
@@ -128,7 +130,6 @@ ui.effect(function()
 	end
 	local chips = all_chips()
 	for _, chip in chips do
-		-- Match trigger at start or after whitespace, followed by a space or newline
 		local trig_esc = string.gsub(chip.trigger, "([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
 		local s, e = string.find(text, "^" .. trig_esc .. "[ \n]")
 		local lead_ws = ""
@@ -162,28 +163,38 @@ ui.command {
 	end,
 }
 
-local function ChipButton(chip: Chip, emphasized: boolean): Node
+local function ChipButton(chip: Chip, emphasized: () -> boolean): Node
 	return ui.button {
 		h = 22,
 		px = "$space.2",
-		rounded = "$radius.full",
-		bg = if emphasized then "$zeron.tone.info.wash" else "$zeron.secondary.bg",
+		py = 0,
+		rounded = "$radius.md",
+		bg = function(): string
+			return if emphasized() then "$zeron.tone.info.wash" else "#00000000"
+		end,
 		border = 1,
-		border_color = if emphasized then "$zeron.tone.info.edge" else "$border.subtle",
-		color = if emphasized then "$zeron.tone.info.ink" else "$text.secondary",
-		hover = { bg = "$zeron.secondary.hover", color = "$text.primary" },
-		active = { bg = "$zeron.secondary.active" },
+		border_color = function(): string
+			return if emphasized() then "$zeron.tone.info.edge" else "$border.subtle"
+		end,
+		color = function(): string
+			return if emphasized() then "$zeron.tone.info.ink" else "$text.tertiary"
+		end,
+		hover = { bg = "$zeron.secondary.bg", color = "$text.primary", border_color = "$border" },
+		active = { bg = "$zeron.secondary.hover", color = "$text.primary" },
 		cursor = "pointer",
 		shrink = 0,
 		items = "center",
-		gap = "$space.1",
+		justify = "center",
 		tooltip = `{chip.trigger} — {chip.text}`,
 		on_click = function()
 			append_chip(chip)
 		end,
 		ui.text {
 			chip.label,
+			wrap = false,
+			shrink = 0,
 			text_size = "$font.size.xs",
+			line_height = 16,
 			weight = "$font.weight.medium",
 		},
 	}
@@ -225,10 +236,10 @@ zeron.place {
 			px = "$zeron.space.snug",
 			items = "center",
 			gap = "$space.1",
-			overflow = "hidden",
 			ui.button {
+				w = 22,
 				h = 22,
-				px = "$space.1",
+				p = 0,
 				rounded = "$radius.md",
 				bg = "#00000000",
 				hover = { bg = "$hover", color = "$text.primary" },
@@ -236,6 +247,7 @@ zeron.place {
 				cursor = "pointer",
 				shrink = 0,
 				items = "center",
+				justify = "center",
 				tooltip = zeron.s("toggle"),
 				on_click = function()
 					local next_v = not collapsed_state:peek()
@@ -252,16 +264,10 @@ zeron.place {
 				items = "center",
 				gap = "$space.1",
 				wrap = true,
-				ui.show(function(): boolean
-					return is_short_screenshot:get()
-				end, ui.text {
-					zeron.t("screenshot_hint"),
-					text_size = "$font.size.xs",
-					color = "$zeron.tone.info.ink",
-					shrink = 0,
-				}),
 				ui.each(chips_computed, function(chip: Chip): Node
-					return ChipButton(chip, chip.intent == true and is_short_screenshot:peek())
+					return ChipButton(chip, function(): boolean
+						return chip.intent == true and is_short_screenshot:get()
+					end)
 				end, {
 					key = function(chip: Chip): string
 						return chip.trigger .. ":" .. chip.label

@@ -1,5 +1,5 @@
 {
-  "description": "Live AI quota and reset-countdown HUD in Zeron's title bar, instant alerts on limit.hit / login.expired, and optional automatic account rotation when remaining quota drops below threshold.",
+  "description": "Live AI quota and reset-countdown HUD in Zeron's title bar with stale-window filtering, per-provider Hide/Show controls, instant limit/expiry alerts, and optional auto-rotation.",
   "entry": "init.luau",
   "icon": "icon.svg",
   "id": "usage-guard",
@@ -14,6 +14,15 @@
   ],
   "service": "service.luau",
   "settings": [
+    {
+      "default": "",
+      "description": "Comma-separated provider ids to include (e.g. claude-code, antigravity). Leave blank to show all non-hidden live providers.",
+      "id": "only_providers",
+      "kind": "text",
+      "label": "Only track providers (optional)",
+      "placeholder": "claude-code, antigravity",
+      "section": "Providers"
+    },
     {
       "default": 15,
       "description": "Highlight the titlebar pill and notify (or auto-rotate) when remaining quota crosses below this percentage.",
@@ -55,13 +64,13 @@
     "files": {
       "README.md": "5c4d0acd17bff3d1619e80c83604fd0cda4b0277621f6ecb9ced272f6871fafc",
       "icon.svg": "9212141f7550a2370c156583a4ef374b438264620126d515bab0b72078eacd17",
-      "init.luau": "d73298d6424a12dad47738d920d63d1580e5409937244512fa0bb78382e3f8ab",
+      "init.luau": "2b570bcfa995e89d1d8d8706cd1b79ae34700a6ffbb485c5ea330fcf93bb6dd8",
       "locales/en.json": "a10342d70f92bf70988929b62b22c28622d12e563b12b59cf66aeebb61cfa524",
-      "service.luau": "1ed93f3151097179d75a5323cac11ace001e595db292b20b124d313b8e2afb84",
+      "service.luau": "87bdeeeb476649460d6bbec93939553b43f42301589aa063a347f9a0edc80c58",
       "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
     },
     "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
-    "sig": "8ESLu8WD_gCz7ka7yd7fsJm36SkYY3gKF9sioCTa57_cMTEEEsVg6FKObvBJNCX0xYTFKkblOy5pxYOzpMuYCQ"
+    "sig": "XtepwscL-INbyP4Nv4EeSMo7Rol4Pb0P-k6xxM0CfeAO5q3XeafcNeWQfmdCpc8wouUz5vp1gvW8dO1VM_fLCA"
   },
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

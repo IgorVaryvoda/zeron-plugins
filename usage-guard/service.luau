@@ -1,16 +1,35 @@
 --!strict
 -- Usage Guard background service:
 -- Watches usage.threshold, limit.hit, login.expired, and account.signed_out
--- even when no Zeron window is open. Notifies immediately and optionally
--- auto-rotates to the saved account with the highest remaining quota.
+-- for active, non-hidden providers only.
 
 local zeron = require("./zeron")("usage-guard")
 
 local auto_rotate_store = zeron.store("auto_rotate", false)
 local notify_auth_store = zeron.store("notify_auth", true)
 local warn_below_store = zeron.store("warn_below", 15)
+local hidden_store = zeron.store("hidden_providers", {} :: { [string]: boolean })
+local only_store = zeron.store("only_providers", "")
 
--- Window syncs settings down to the service store (services don't read window settings directly).
+local function is_provider_allowed(provider: string): boolean
+	local p = string.lower(provider)
+	local hidden = hidden_store:get()
+	if type(hidden) == "table" and hidden[p] == true then
+		return false
+	end
+	local only = only_store:get()
+	if type(only) == "string" and only ~= "" then
+		for part in string.gmatch(only .. ",", "([^,]+),") do
+			local item = string.lower((string.gsub(string.gsub(part, "^%s+", ""), "%s+$", "")))
+			if item ~= "" and item == p then
+				return true
+			end
+		end
+		return false
+	end
+	return true
+end
+
 zeron.serve("sync_prefs", function(args: any)
 	if type(args) == "table" then
 		if type(args.auto_rotate) == "boolean" then
@@ -21,6 +40,12 @@ zeron.serve("sync_prefs", function(args: any)
 		end
 		if type(args.warn_below) == "number" then
 			warn_below_store:set(math.clamp(math.floor(args.warn_below), 5, 50))
+		end
+		if type(args.hidden_providers) == "table" then
+			hidden_store:set(args.hidden_providers)
+		end
+		if type(args.only_providers) == "string" then
+			only_store:set(args.only_providers)
 		end
 	end
 	return { ok = true }
@@ -40,7 +65,7 @@ local function min_remaining(usage_row: any): number
 end
 
 local function try_rotate(provider: string, reason: string)
-	if auto_rotate_store:get() ~= true then
+	if auto_rotate_store:get() ~= true or not is_provider_allowed(provider) then
 		return
 	end
 	local ok_acc, accs = pcall(function()
@@ -91,7 +116,7 @@ local function try_rotate(provider: string, reason: string)
 end
 
 zeron.on("usage.threshold", function(e: any)
-	if type(e) ~= "table" or type(e.provider) ~= "string" then
+	if type(e) ~= "table" or type(e.provider) ~= "string" or not is_provider_allowed(e.provider) then
 		return
 	end
 	local thresh = warn_below_store:get()
@@ -110,7 +135,7 @@ zeron.on("usage.threshold", function(e: any)
 end, { below = 20 })
 
 zeron.on("limit.hit", function(e: any)
-	if type(e) ~= "table" or type(e.provider) ~= "string" then
+	if type(e) ~= "table" or type(e.provider) ~= "string" or not is_provider_allowed(e.provider) then
 		return
 	end
 	if notify_auth_store:get() ~= false then
@@ -126,7 +151,7 @@ zeron.on("limit.hit", function(e: any)
 end)
 
 zeron.on("login.expired", function(e: any)
-	if type(e) ~= "table" or type(e.provider) ~= "string" then
+	if type(e) ~= "table" or type(e.provider) ~= "string" or not is_provider_allowed(e.provider) then
 		return
 	end
 	if notify_auth_store:get() ~= false then
@@ -141,7 +166,7 @@ zeron.on("login.expired", function(e: any)
 end)
 
 zeron.on("account.signed_out", function(e: any)
-	if type(e) ~= "table" or type(e.provider) ~= "string" then
+	if type(e) ~= "table" or type(e.provider) ~= "string" or not is_provider_allowed(e.provider) then
 		return
 	end
 	if notify_auth_store:get() ~= false then

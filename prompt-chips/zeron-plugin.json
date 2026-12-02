@@ -1,5 +1,5 @@
 {
-  "description": "One-click constraint chips and /slash prompt expanders in Zeron's composer (/dream, /coord, /keep, /audit, /tdd, /short) plus custom snippets and short-screenshot intent helpers.",
+  "description": "Compact single-line intent chips and /slash expanders in Zeron's composer (/audit, /keep, /noland, /nogate, /browser, /short) plus custom snippets.",
   "entry": "init.luau",
   "icon": "icon.svg",
   "id": "prompt-chips",
@@ -12,7 +12,7 @@
   "settings": [
     {
       "default": true,
-      "description": "Displays compact one-click constraint chips in the composer. Slash expanders still work when off.",
+      "description": "Displays compact one-click intent chips in the composer. Slash expanders still work when off.",
       "id": "show_bar",
       "kind": "switch",
       "label": "Show chips bar above composer toolbar",
@@ -20,7 +20,7 @@
     },
     {
       "default": true,
-      "description": "Typing /dream, /coord, /keep, /audit, /tdd, or /short followed by a space expands the constraint inline.",
+      "description": "Typing /audit, /keep, /noland, /nogate, /browser, or /short followed by a space expands the constraint inline.",
       "id": "slash_expand",
       "kind": "switch",
       "label": "Expand /slash triggers as you type",
@@ -28,10 +28,10 @@
     },
     {
       "default": true,
-      "description": "When an image is attached with a very short prompt, highlights intent chips (Investigate only, Fix UI, Keep chrome) for one-click disambiguation.",
+      "description": "Softly highlights Audit only / Keep chrome / Verify live when an image is attached with a short prompt.",
       "id": "screenshot_nudge",
       "kind": "switch",
-      "label": "Highlight quick intent chips on short screenshot drafts",
+      "label": "Highlight intent chips on short screenshot drafts",
       "section": "Composer"
     },
     {
@@ -48,12 +48,12 @@
     "files": {
       "README.md": "825476b7cf788fae61ad57b95aa7dcc3ed74e928639ec7d2095bd28c4171966f",
       "icon.svg": "9345590485695df62be1f80b34ddf7df3eb6cbec9dfe8ffbc5ef1890c0760bf9",
-      "init.luau": "a1733d24b2f9c3c2a0962efcc4d9f32db4531f2074a7a9894af1e65dc510c3eb",
+      "init.luau": "3317e20d1602cd389395254c3fe475648ab9648b4991ed19330baa7a24f342f7",
       "locales/en.json": "f7ec3494577627b00670712914045bb66324f638a072beeab77eb80c0e59ede6",
       "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
     },
     "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
-    "sig": "cBxuYlupZrmJnNUTP9C2x0fUrX8veOhO0mwUVqC4J5z8k58KWRuxH5DTeF7ObJDvRZgpQaod4djnVYrq8Fz5CQ"
+    "sig": "ixu-LUdq6gKBvaYqXR5FRtnZ2EltaLfQv2jule155YGDook1-6-hlYiYdlHknvC9PgD4g8nEL_qoTi_ALTajAA"
   },
-  "version": "0.1.0"
+  "version": "0.2.0"
 }
