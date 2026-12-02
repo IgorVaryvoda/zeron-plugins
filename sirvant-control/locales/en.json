@@ -1,0 +1,13 @@
+{
+  "title": "Sirvant",
+  "tooltip": "Sirvant Control Room (approvals, failures, live runs & model pool)",
+  "command": {
+    "open": "Open Sirvant Quick Triage"
+  },
+  "toast": {
+    "approved": "Approved Sirvant request",
+    "denied": "Denied Sirvant request",
+    "acked": "Acknowledged Sirvant item",
+    "error": "Sirvant: {err}"
+  }
+}

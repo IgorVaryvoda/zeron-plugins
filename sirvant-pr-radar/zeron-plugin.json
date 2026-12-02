@@ -1,0 +1,66 @@
+{
+  "description": "Live open PR, CI check verdict, Sirvant review status, and VibeQ task-linkage HUD in Zeron's title bar, backed by work.sirv.studio/api/github/summary.",
+  "entry": "init.luau",
+  "icon": "icon.svg",
+  "id": "sirvant-pr-radar",
+  "name": "Sirvant PR Radar",
+  "network": {
+    "hosts": [
+      "work.sirv.studio"
+    ]
+  },
+  "permissions": [
+    "ui.add",
+    "network",
+    "links.open",
+    "notifications"
+  ],
+  "settings": [
+    {
+      "description": "Mint a token at https://work.sirv.studio/auth/mcp-token?label=sirvant-pr-radar and paste it here.",
+      "id": "token",
+      "kind": "text",
+      "label": "VibeQ / Sirvant MCP token",
+      "placeholder": "eyJhbGciOiJIUzI1NiIs...",
+      "section": "Connection"
+    },
+    {
+      "default": true,
+      "description": "Sends a desktop notification when an open PR transitions to failing checks or changes_requested.",
+      "id": "notify_failures",
+      "kind": "switch",
+      "label": "Notify on failing PR checks or requested changes",
+      "section": "Alerts"
+    },
+    {
+      "default": 60,
+      "id": "poll_seconds",
+      "kind": "number",
+      "label": "Refresh interval",
+      "max": 300,
+      "min": 30,
+      "section": "Monitor",
+      "step": 15,
+      "unit": "seconds"
+    },
+    {
+      "default": "cmd+shift+g",
+      "id": "shortcut",
+      "kind": "shortcut",
+      "label": "Open Sirvant PR Radar",
+      "section": "Shortcut"
+    }
+  ],
+  "signature": {
+    "files": {
+      "README.md": "077b838c71fd3f18e54c607e0010a5c64b743ab753b23f4cc3b5ccf3738f1ecd",
+      "icon.svg": "040c2f8ee88cd465c7ca2fb82aa207105fa5c7d7379cf3533b6eb50324c83071",
+      "init.luau": "4445aaf67a00887c0e2c6b3b3e9dd72b7356804447fc12bf7de5a32b6877941f",
+      "locales/en.json": "c4be702ca4cc4e1c511458c97ab79a7adc3d660e5eebaab53a05b1f55213c85f",
+      "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
+    },
+    "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
+    "sig": "AZTE7ks6smmie11ARITn724vhIkP8wYvlLbFpsBBxCEdDLPTT7o6uINw6UPMMHQT7dvDtSU6Ntq1eSoxRL3JAg"
+  },
+  "version": "0.1.0"
+}

@@ -1,0 +1,7 @@
+{
+  "title": "Sirvant PR Radar",
+  "tooltip": "Sirvant PR Radar (open PRs, CI verdicts, review decisions & VibeQ tasks)",
+  "command": {
+    "open": "Open Sirvant PR Radar"
+  }
+}

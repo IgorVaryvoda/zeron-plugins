@@ -1,0 +1,68 @@
+{
+  "description": "Live Sirvant control room inside Zeron: approve or deny pending approvals, acknowledge failed runs, inspect live/recent Sirvant invocations, and monitor server-side Sirvant model account health & sign-in expiry.",
+  "entry": "init.luau",
+  "icon": "icon.svg",
+  "id": "sirvant-control",
+  "name": "Sirvant Control Room",
+  "network": {
+    "hosts": [
+      "work.sirv.studio"
+    ]
+  },
+  "permissions": [
+    "ui.add",
+    "network",
+    "pages.add",
+    "navigate",
+    "links.open",
+    "notifications"
+  ],
+  "settings": [
+    {
+      "description": "Mint a token at https://work.sirv.studio/auth/mcp-token?label=sirvant-zeron and paste it here (same token format as VibeQ Live).",
+      "id": "token",
+      "kind": "text",
+      "label": "VibeQ / Sirvant MCP token",
+      "placeholder": "eyJhbGciOiJIUzI1NiIs...",
+      "section": "Connection"
+    },
+    {
+      "default": true,
+      "description": "Sends a desktop notification when a new approval, blocked run, or failed invocation lands in Needs You, or when a Sirvant model login is due.",
+      "id": "notify_attention",
+      "kind": "switch",
+      "label": "Notify on new Sirvant approvals & failures",
+      "section": "Alerts"
+    },
+    {
+      "default": 30,
+      "id": "poll_seconds",
+      "kind": "number",
+      "label": "Refresh interval",
+      "max": 300,
+      "min": 15,
+      "section": "Monitor",
+      "step": 15,
+      "unit": "seconds"
+    },
+    {
+      "default": "cmd+shift+s",
+      "id": "shortcut",
+      "kind": "shortcut",
+      "label": "Open Sirvant Quick Triage",
+      "section": "Shortcut"
+    }
+  ],
+  "signature": {
+    "files": {
+      "README.md": "597c00553da8f6882e0062a262c07f6d89533c365a26849ccb2f57d2aa9fefbf",
+      "icon.svg": "62eb5877855ee412af30e98ecf4c650b2f4708ebcfbea5eeb1bea445bde725e1",
+      "init.luau": "b892bda99af26dc44ee479743d4abd88eb5a63ded175b11f217e55a45792d9e1",
+      "locales/en.json": "632b80d4aedd62c3a94b8c23d82416ef47ce42e699c48f8b56be5cf7a745d7f1",
+      "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
+    },
+    "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
+    "sig": "FI1hXGUVZCxRLbxantHIlVfP9-DF5RfHP_yd0Dg9hMuIhzPONx0vdfDYvto7ONB4-MhczrfW1H3p_6v0apFXAQ"
+  },
+  "version": "0.1.0"
+}
