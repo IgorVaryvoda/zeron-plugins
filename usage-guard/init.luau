@@ -351,7 +351,13 @@ local function AccountCard(card: MergedCard): Node
 									color = if rem <= warn_at then `$zeron.tone.{tone}.ink` else "$text.tertiary",
 								},
 							},
-							ProgressBar { value = used_frac, tone = tone },
+							ProgressBar {
+								value = function(): number?
+									return used_frac
+								end,
+								tone = tone,
+								w_full = true,
+							},
 						})
 					end
 					return rows

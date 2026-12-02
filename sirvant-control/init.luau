@@ -538,7 +538,15 @@ local function PoolAccountCard(acc: PoolAccount): Node
 				color = "$text.tertiary",
 			},
 		},
-		if pct ~= nil then ProgressBar { value = pct / 100, tone = bar_tone } else nil,
+		if pct ~= nil
+			then ProgressBar {
+				value = function(): number?
+					return pct / 100
+				end,
+				tone = bar_tone,
+				w_full = true,
+			}
+			else nil,
 		if acc.cooldown_until
 			then ui.text {
 				`Cooldown until {acc.cooldown_until}`,

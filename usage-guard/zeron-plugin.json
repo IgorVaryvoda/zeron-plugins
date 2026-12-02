@@ -55,13 +55,13 @@
     "files": {
       "README.md": "5c4d0acd17bff3d1619e80c83604fd0cda4b0277621f6ecb9ced272f6871fafc",
       "icon.svg": "9212141f7550a2370c156583a4ef374b438264620126d515bab0b72078eacd17",
-      "init.luau": "8f050697fda969763e99b0c8f68b3178b76c4e93a126df5c66e28b423cb1bfd1",
+      "init.luau": "d73298d6424a12dad47738d920d63d1580e5409937244512fa0bb78382e3f8ab",
       "locales/en.json": "a10342d70f92bf70988929b62b22c28622d12e563b12b59cf66aeebb61cfa524",
       "service.luau": "1ed93f3151097179d75a5323cac11ace001e595db292b20b124d313b8e2afb84",
       "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
     },
     "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
-    "sig": "oXmPyxzTByOjjyuQPgcU46OZgmKVwlnLcvB2YlkS7Qe4SHrihzEche7DvxTOJzgfKPtddy9iZE4pmoDPq4wHDA"
+    "sig": "8ESLu8WD_gCz7ka7yd7fsJm36SkYY3gKF9sioCTa57_cMTEEEsVg6FKObvBJNCX0xYTFKkblOy5pxYOzpMuYCQ"
   },
   "version": "0.1.0"
 }

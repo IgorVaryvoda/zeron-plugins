@@ -57,12 +57,12 @@
     "files": {
       "README.md": "597c00553da8f6882e0062a262c07f6d89533c365a26849ccb2f57d2aa9fefbf",
       "icon.svg": "62eb5877855ee412af30e98ecf4c650b2f4708ebcfbea5eeb1bea445bde725e1",
-      "init.luau": "b892bda99af26dc44ee479743d4abd88eb5a63ded175b11f217e55a45792d9e1",
+      "init.luau": "e32d1f07f0808d0287a4332308492e8ff4ae4e80202d32d0a5506b523e2f0ba2",
       "locales/en.json": "632b80d4aedd62c3a94b8c23d82416ef47ce42e699c48f8b56be5cf7a745d7f1",
       "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
     },
     "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
-    "sig": "FI1hXGUVZCxRLbxantHIlVfP9-DF5RfHP_yd0Dg9hMuIhzPONx0vdfDYvto7ONB4-MhczrfW1H3p_6v0apFXAQ"
+    "sig": "n_0ZDc9uHoFz3NmN_Mxdpo36eYc_P2dmn9SSC_F-FoDq-SCLVeDnVJM4Hy48kKXNaYq5JotmWBKJ2V0d9_JDAQ"
   },
   "version": "0.1.0"
 }
