@@ -1,5 +1,5 @@
 {
-  "description": "Compact single-line intent chips and /slash expanders in Zeron's composer (/audit, /keep, /noland, /nogate, /browser, /short) plus custom snippets.",
+  "description": "Toggleable intent pills, /slash expanders, in-app chip editor, and one-click prompt stash in Zeron's composer.",
   "entry": "init.luau",
   "icon": "icon.svg",
   "id": "prompt-chips",
@@ -12,15 +12,15 @@
   "settings": [
     {
       "default": true,
-      "description": "Displays compact one-click intent chips in the composer. Slash expanders still work when off.",
+      "description": "Displays compact toggleable intent chips above the composer toolbar. Slash expanders and Prompt Stash shortcut still work when off.",
       "id": "show_bar",
       "kind": "switch",
-      "label": "Show chips bar above composer toolbar",
+      "label": "Show chips bar in composer",
       "section": "Composer"
     },
     {
       "default": true,
-      "description": "Typing /audit, /keep, /noland, /nogate, /browser, or /short followed by a space expands the constraint inline.",
+      "description": "Typing /audit, /keep, /noland, /nogate, /browser, /short (or any custom /trigger) followed by a space expands the constraint inline.",
       "id": "slash_expand",
       "kind": "switch",
       "label": "Expand /slash triggers as you type",
@@ -35,25 +35,24 @@
       "section": "Composer"
     },
     {
-      "default": "",
-      "description": "Format: /trigger=Label::Expansion text; e.g. /pr=PR Summary::Write a concise PR summary with risk notes.",
-      "id": "custom_chips",
-      "kind": "text",
-      "label": "Custom chips (semicolon-separated)",
-      "placeholder": "/pr=PR Summary::Write a concise PR summary with risk notes.",
-      "section": "Custom Snippets"
+      "default": "cmd+shift+b",
+      "description": "Sets the current composer draft (text + attachments) aside or swaps it back in any chat.",
+      "id": "stash_shortcut",
+      "kind": "shortcut",
+      "label": "Stash / swap draft shortcut",
+      "section": "Shortcut"
     }
   ],
   "signature": {
     "files": {
-      "README.md": "825476b7cf788fae61ad57b95aa7dcc3ed74e928639ec7d2095bd28c4171966f",
+      "README.md": "5ad0f402dc6383d0f93327ee22a7d42ab5046179e6d9e369f548e4e0ffbee4f4",
       "icon.svg": "9345590485695df62be1f80b34ddf7df3eb6cbec9dfe8ffbc5ef1890c0760bf9",
-      "init.luau": "3317e20d1602cd389395254c3fe475648ab9648b4991ed19330baa7a24f342f7",
-      "locales/en.json": "f7ec3494577627b00670712914045bb66324f638a072beeab77eb80c0e59ede6",
+      "init.luau": "750180fc9a8d9b70543c02f8a58064be52a51262236fbac5b421e5cf3292e3b1",
+      "locales/en.json": "c682c5363cf98072a3521d3fe57884d715c677013b66f354de9b780bc3d89e65",
       "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
     },
     "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
-    "sig": "ixu-LUdq6gKBvaYqXR5FRtnZ2EltaLfQv2jule155YGDook1-6-hlYiYdlHknvC9PgD4g8nEL_qoTi_ALTajAA"
+    "sig": "CWEiv6X2C_XqK0ohArY4-5bngujZfeGFV4DmJ3WW49JWlMbPX-IP-TwdJ3YjpXrTf8xkv6fyCBL_HWFi3jNuDw"
   },
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

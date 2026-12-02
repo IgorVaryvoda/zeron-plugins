@@ -1,9 +1,17 @@
 {
   "title": "Prompt Chips",
-  "toggle": "Toggle Prompt Chips",
-  "screenshot_hint": "Screenshot attached — add intent:",
+  "toggle": "Collapse or expand Prompt Chips",
+  "manage": "Manage Prompt Chips",
+  "stash": "Stash",
+  "restore_stash": "Restore stash",
   "toast": {
     "expanded": "Expanded {trigger}",
-    "added": "Added {label} constraint"
+    "added": "Added {label}",
+    "removed": "Removed {label}",
+    "stashed": "Draft stashed",
+    "restored": "Restored stashed draft",
+    "swapped": "Swapped draft with stash",
+    "saved_chip": "Added chip {label}",
+    "deleted_chip": "Removed chip {label}"
   }
 }
