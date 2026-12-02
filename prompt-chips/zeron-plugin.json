@@ -47,12 +47,12 @@
     "files": {
       "README.md": "5ad0f402dc6383d0f93327ee22a7d42ab5046179e6d9e369f548e4e0ffbee4f4",
       "icon.svg": "9345590485695df62be1f80b34ddf7df3eb6cbec9dfe8ffbc5ef1890c0760bf9",
-      "init.luau": "750180fc9a8d9b70543c02f8a58064be52a51262236fbac5b421e5cf3292e3b1",
+      "init.luau": "006b9a488c53d7a1b3cd757ab2b80b22b73bc2fe4d43c07a88da057b1c11e3b1",
       "locales/en.json": "c682c5363cf98072a3521d3fe57884d715c677013b66f354de9b780bc3d89e65",
       "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
     },
     "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
-    "sig": "CWEiv6X2C_XqK0ohArY4-5bngujZfeGFV4DmJ3WW49JWlMbPX-IP-TwdJ3YjpXrTf8xkv6fyCBL_HWFi3jNuDw"
+    "sig": "aO5ag9ZO41TO_nYb8e0NUx8LhI5u4crsBVxOYSIw4V6Azvm0hzXh91tYLZcUrDn8KcuXCALSEYHWGtBqCvCEBg"
   },
   "version": "0.3.0"
 }

@@ -13,6 +13,7 @@ local FadeText = require("@ds/fade_text")
 local Icon = require("@ds/icon")
 local IconButton = require("@ds/icon_button").IconButton
 local TextField = require("@ds/text_field")
+local Tooltip = require("@ds/tooltip")
 
 type Chip = {
 	id: string,
@@ -98,6 +99,26 @@ local manage_open = ui.state("prompt_chips.manage_open", false)
 local new_label = ui.state("prompt_chips.new_label", "")
 local new_trigger = ui.state("prompt_chips.new_trigger", "")
 local new_text = ui.state("prompt_chips.new_text", "")
+
+-- Keep local reactive states hydrated if persisted store loads after startup
+ui.effect(function()
+	local c = collapsed_store:get() == true
+	if collapsed_state:peek() ~= c then
+		collapsed_state:set(c)
+	end
+end)
+ui.effect(function()
+	local s = disabled_store:get()
+	if type(s) == "table" then
+		disabled_state:set(table.clone(s))
+	end
+end)
+ui.effect(function()
+	local s = custom_store:get()
+	if type(s) == "table" then
+		custom_state:set(table.clone(s))
+	end
+end)
 
 local function trim(s: string): string
 	return (string.gsub(string.gsub(s, "^%s+", ""), "%s+$", ""))
@@ -413,119 +434,126 @@ zeron.place {
 			return has_img and #txt < 40
 		end)
 
-		return ui.show(function(): boolean
-			return show_bar_setting:get() ~= false
-		end, ui.row {
+		return ui.column {
 			w_full = true,
-			mt = "$space.1",
-			px = "$zeron.space.snug",
-			items = "center",
-			gap = "$space.1",
-			ui.button {
-				w = 20,
-				h = 20,
-				p = 0,
-				rounded = "$radius.md",
-				bg = "#00000000",
-				hover = { bg = "$hover", color = "$text.primary" },
-				color = "$text.tertiary",
-				cursor = "pointer",
-				shrink = 0,
-				items = "center",
-				justify = "center",
-				tooltip = zeron.s("toggle"),
-				on_click = function()
-					local next_v = not collapsed_state:peek()
-					collapsed_state:set(next_v)
-					collapsed_store:set(next_v)
-				end,
-				Icon { name = "checklist", size = 12 },
-			},
 			ui.show(function(): boolean
-				return not collapsed_state:get()
+				return show_bar_setting:get() ~= false
 			end, ui.row {
-				grow = 1,
-				min_w = 0,
+				w_full = true,
+				mt = "$space.1",
+				px = "$zeron.space.snug",
 				items = "center",
 				gap = "$space.1",
-				overflow = "hidden",
-				ui.each(chips_computed, function(chip: Chip): Node
-					return ChipButton(
-						chip,
-						function(): boolean
-							return draft_contains(draft_text:get(), chip.text)
-						end,
-						function(): boolean
-							return chip.intent == true and is_short_screenshot:get()
-						end
-					)
-				end, {
-					key = function(chip: Chip): string
-						return chip.id
-					end,
-				}),
-				-- Edit / add custom chips button
 				ui.button {
 					w = 20,
 					h = 20,
 					p = 0,
-					rounded = "$radius.full",
+					rounded = "$radius.md",
 					bg = "#00000000",
-					border = 1,
-					border_color = "$border.subtle",
-					hover = { bg = "$zeron.secondary.bg", color = "$text.primary", border_color = "$border" },
+					hover = { bg = "$hover", color = "$text.primary" },
 					color = "$text.tertiary",
 					cursor = "pointer",
 					shrink = 0,
 					items = "center",
 					justify = "center",
-					tooltip = zeron.s("manage"),
+					tooltip = zeron.s("toggle"),
 					on_click = function()
-						manage_open:set(true)
+						local next_v = not collapsed_state:peek()
+						collapsed_state:set(next_v)
+						collapsed_store:set(next_v)
 					end,
-					ui.text { "+", wrap = false, shrink = 0, text_size = "$font.size.xs", line_height = 14 },
+					Icon { name = "checklist", size = 12 },
 				},
-			}),
-			-- Stash / Restore draft pill (right side, only shown when draft or stash exists)
-			ui.show(function(): boolean
-				return stashed_preview:get() ~= nil or has_draft:get()
-			end, ui.button {
-				h = 20,
-				px = "$space.2",
-				py = 0,
-				rounded = "$radius.full",
-				bg = function(): string
-					return if stashed_preview:get() ~= nil then "$zeron.tone.warning.wash" else "#00000000"
-				end,
-				border = 1,
-				border_color = function(): string
-					return if stashed_preview:get() ~= nil then "$zeron.tone.warning.edge" else "$border.subtle"
-				end,
-				color = function(): string
-					return if stashed_preview:get() ~= nil then "$zeron.tone.warning.ink" else "$text.tertiary"
-				end,
-				hover = { bg = "$zeron.secondary.bg", color = "$text.primary" },
-				cursor = "pointer",
-				shrink = 0,
-				items = "center",
-				justify = "center",
-				tooltip = function(): string
-					local prev = stashed_preview:get()
-					return if prev then `Restore or swap stashed draft: "{prev}" (Cmd+Shift+B)` else "Stash draft aside (Cmd+Shift+B)"
-				end,
-				on_click = swap_stash,
-				ui.text {
-					function(): string
-						return if stashed_preview:get() ~= nil then zeron.s("restore_stash") else zeron.s("stash")
+				ui.show(function(): boolean
+					return not collapsed_state:get()
+				end, ui.row {
+					grow = 1,
+					min_w = 0,
+					items = "center",
+					gap = "$space.1",
+					overflow = "hidden",
+					ui.each(chips_computed, function(chip: Chip): Node
+						return ChipButton(
+							chip,
+							function(): boolean
+								return draft_contains(draft_text:get(), chip.text)
+							end,
+							function(): boolean
+								return chip.intent == true and is_short_screenshot:get()
+							end
+						)
+					end, {
+						key = function(chip: Chip): string
+							return chip.id
+						end,
+					}),
+					-- Edit / add custom chips button
+					ui.button {
+						w = 20,
+						h = 20,
+						p = 0,
+						rounded = "$radius.full",
+						bg = "#00000000",
+						border = 1,
+						border_color = "$border.subtle",
+						hover = { bg = "$zeron.secondary.bg", color = "$text.primary", border_color = "$border" },
+						color = "$text.tertiary",
+						cursor = "pointer",
+						shrink = 0,
+						items = "center",
+						justify = "center",
+						tooltip = zeron.s("manage"),
+						on_click = function()
+							manage_open:set(true)
+						end,
+						ui.text { "+", wrap = false, shrink = 0, text_size = "$font.size.xs", line_height = 14 },
+					},
+				}),
+				-- Stash / Restore draft pill (right side, only shown when draft or stash exists)
+				ui.show(function(): boolean
+					return stashed_preview:get() ~= nil or has_draft:get()
+				end, ui.button {
+					h = 20,
+					px = "$space.2",
+					py = 0,
+					rounded = "$radius.full",
+					bg = function(): string
+						return if stashed_preview:get() ~= nil then "$zeron.tone.warning.wash" else "#00000000"
 					end,
-					wrap = false,
+					border = 1,
+					border_color = function(): string
+						return if stashed_preview:get() ~= nil then "$zeron.tone.warning.edge" else "$border.subtle"
+					end,
+					color = function(): string
+						return if stashed_preview:get() ~= nil then "$zeron.tone.warning.ink" else "$text.tertiary"
+					end,
+					hover = { bg = "$zeron.secondary.bg", color = "$text.primary" },
+					cursor = "pointer",
 					shrink = 0,
-					text_size = "$font.size.xs",
-					line_height = 14,
-					weight = "$font.weight.medium",
-				},
+					items = "center",
+					justify = "center",
+					tooltip = Tooltip {
+						function(): string
+							local prev = stashed_preview:get()
+							return if prev
+								then `Restore or swap stashed draft: "{prev}" (Cmd+Shift+B)`
+								else "Stash draft aside (Cmd+Shift+B)"
+						end,
+					},
+					on_click = swap_stash,
+					ui.text {
+						function(): string
+							return if stashed_preview:get() ~= nil then zeron.s("restore_stash") else zeron.s("stash")
+						end,
+						wrap = false,
+						shrink = 0,
+						text_size = "$font.size.xs",
+						line_height = 14,
+						weight = "$font.weight.medium",
+					},
+				}),
 			}),
-			-- Manage Chips Dialog
+			-- Manage Chips Dialog (always mounted so menu command works even if bar is hidden)
 			Dialog {
 				open = manage_open,
 				size = "md",
@@ -618,9 +646,11 @@ zeron.place {
 											},
 										},
 										Button {
-											function(): string
-												return if disabled_state:get()[c.id] == true then "Show" else "Hide"
-											end,
+											ui.text {
+												function(): string
+													return if disabled_state:get()[c.id] == true then "Show" else "Hide"
+												end,
+											},
 											size = "xs",
 											tone = "ghost",
 											on_click = function()
@@ -687,6 +717,6 @@ zeron.place {
 					}
 				end,
 			},
-		})
+		}
 	end,
 }
