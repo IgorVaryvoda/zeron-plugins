@@ -1,0 +1,20 @@
+{
+  "title": "Release Drift",
+  "tooltip": "Release Drift (live production SHA vs staging & dev branches)",
+  "command": {
+    "open": "Open Release Drift"
+  },
+  "dialog": {
+    "title": "Release Drift",
+    "close": "Close",
+    "refresh": "Refresh",
+    "open_manifest": "Open manifest",
+    "unshipped_heading": "Latest unshipped commits on dev",
+    "all_shipped": "Production is caught up with dev.",
+    "no_repo": "No local git checkout found containing this production commit. Pick your repo folder in Settings -> Plugins -> Release Drift."
+  },
+  "toast": {
+    "refreshed": "Release drift updated",
+    "error": "Release Drift: {err}"
+  }
+}

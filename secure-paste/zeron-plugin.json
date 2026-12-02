@@ -1,0 +1,107 @@
+{
+  "commands": [
+    "python3"
+  ],
+  "description": "Keep API keys, tokens, and private keys out of chat transcripts. Paste secrets through a masked modal, answer agent secret requests privately, or catch accidental pastes in the composer—stored in chmod 0600 ephemeral files with automatic expiry.",
+  "entry": "init.luau",
+  "icon": "icon.svg",
+  "id": "secure-paste",
+  "name": "Secure Paste",
+  "permissions": [
+    "ui.add",
+    "draft",
+    "compose",
+    "service",
+    "commands",
+    "tools",
+    "notifications"
+  ],
+  "service": "service.luau",
+  "settings": [
+    {
+      "default": false,
+      "description": "Automatically move secrets pasted into the composer to a chmod 0600 file and replace them with a safe reference. When off, shows a one-click Vault & Replace bar instead.",
+      "id": "auto_vault",
+      "kind": "switch",
+      "label": "Auto-vault detected secrets",
+      "section": "Composer Protection"
+    },
+    {
+      "default": 24,
+      "description": "How long ephemeral secret files remain on disk before automatic deletion.",
+      "id": "ttl_hours",
+      "kind": "number",
+      "label": "Secret lifetime",
+      "max": 168,
+      "min": 1,
+      "section": "Vault Storage",
+      "step": 1,
+      "unit": "hours"
+    },
+    {
+      "default": true,
+      "description": "Adds a short note telling the agent to read the secret file directly in shell or code and never echo it back into chat.",
+      "id": "include_env_hint",
+      "kind": "switch",
+      "label": "Include agent read-only hint",
+      "section": "Reference Format"
+    },
+    {
+      "default": "cmd+shift+v",
+      "description": "Opens the masked Secure Paste modal from anywhere in Zeron.",
+      "id": "shortcut",
+      "kind": "shortcut",
+      "label": "Open Secure Paste",
+      "section": "Shortcut"
+    }
+  ],
+  "signature": {
+    "files": {
+      "README.md": "1d8407239fdea61336bb1d6c8412355ddc0d048b7db592a3555b06c29baae60f",
+      "icon.svg": "6803c91f880810e5424be48394d5e778e92f8c053360d2899c7c9d5ee670fd9a",
+      "init.luau": "351ca37032c107db1e2cc17f1b04af6bae0bd725923487bfafa3774f2a32baae",
+      "locales/en.json": "b40bd1668e6b5d5d2774e151a1b1714223742c589ea03b38dd57187f286ea620",
+      "service.luau": "e97fa093b66d4adc58641214de0008ea646c232e49a3a3c69aeaf8b57a662213",
+      "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
+    },
+    "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
+    "sig": "Bc8YSbQV7nQIIehGvpkx7xPZodiA6IeFuhol1HI-X74D8BR4OqbyNwYRLuOyhpnQMBMuqyfsbWbZ0kzgk9wmBA"
+  },
+  "tools": [
+    {
+      "description": "Ask the user for a secret (API key, token, password, or private key) via Zeron's masked Secure Paste modal. Never puts the raw secret in chat history; returns only the chmod 0600 file path, label, masked preview, and expiry once the user submits.",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "description": "Short label or env var name (e.g. TINKER_API_KEY, LENS_API_TOKEN)",
+            "type": "string"
+          },
+          "reason": {
+            "description": "One-line explanation of what the secret will be used for",
+            "type": "string"
+          },
+          "ttl_hours": {
+            "description": "Optional secret lifetime in hours (1-168; defaults to 24)",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
+      "name": "request_secret"
+    },
+    {
+      "description": "List active ephemeral secrets stored by Secure Paste (label, chmod-0600 file path, masked preview, and expiry timestamp—never raw secret values).",
+      "input": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_vaulted_secrets"
+    }
+  ],
+  "version": "0.2.0"
+}

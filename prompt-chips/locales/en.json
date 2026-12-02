@@ -1,0 +1,9 @@
+{
+  "title": "Prompt Chips",
+  "toggle": "Toggle Prompt Chips",
+  "screenshot_hint": "Screenshot attached — add intent:",
+  "toast": {
+    "expanded": "Expanded {trigger}",
+    "added": "Added {label} constraint"
+  }
+}

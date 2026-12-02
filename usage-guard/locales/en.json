@@ -1,0 +1,22 @@
+{
+  "title": "Usage Guard",
+  "tooltip": "Usage Guard (live quota, reset countdowns, and saved account switcher)",
+  "command": {
+    "open": "Open Usage Guard"
+  },
+  "dialog": {
+    "title": "Usage Guard",
+    "close": "Close",
+    "refresh": "Refresh usage",
+    "active": "Active",
+    "switch": "Switch",
+    "empty": "No usage data reported by connected providers yet."
+  },
+  "toast": {
+    "switched": "Switched {provider} to {account}",
+    "waiting": "Queued switch on {provider} (when idle)",
+    "refreshed": "Usage refreshed",
+    "paced": "Usage refresh is paced (once every 5 min)",
+    "error": "Usage Guard: {err}"
+  }
+}

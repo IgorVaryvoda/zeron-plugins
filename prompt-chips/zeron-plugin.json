@@ -1,0 +1,59 @@
+{
+  "description": "One-click constraint chips and /slash prompt expanders in Zeron's composer (/dream, /coord, /keep, /audit, /tdd, /short) plus custom snippets and short-screenshot intent helpers.",
+  "entry": "init.luau",
+  "icon": "icon.svg",
+  "id": "prompt-chips",
+  "name": "Prompt Chips",
+  "permissions": [
+    "ui.add",
+    "draft",
+    "compose"
+  ],
+  "settings": [
+    {
+      "default": true,
+      "description": "Displays compact one-click constraint chips in the composer. Slash expanders still work when off.",
+      "id": "show_bar",
+      "kind": "switch",
+      "label": "Show chips bar above composer toolbar",
+      "section": "Composer"
+    },
+    {
+      "default": true,
+      "description": "Typing /dream, /coord, /keep, /audit, /tdd, or /short followed by a space expands the constraint inline.",
+      "id": "slash_expand",
+      "kind": "switch",
+      "label": "Expand /slash triggers as you type",
+      "section": "Composer"
+    },
+    {
+      "default": true,
+      "description": "When an image is attached with a very short prompt, highlights intent chips (Investigate only, Fix UI, Keep chrome) for one-click disambiguation.",
+      "id": "screenshot_nudge",
+      "kind": "switch",
+      "label": "Highlight quick intent chips on short screenshot drafts",
+      "section": "Composer"
+    },
+    {
+      "default": "",
+      "description": "Format: /trigger=Label::Expansion text; e.g. /pr=PR Summary::Write a concise PR summary with risk notes.",
+      "id": "custom_chips",
+      "kind": "text",
+      "label": "Custom chips (semicolon-separated)",
+      "placeholder": "/pr=PR Summary::Write a concise PR summary with risk notes.",
+      "section": "Custom Snippets"
+    }
+  ],
+  "signature": {
+    "files": {
+      "README.md": "825476b7cf788fae61ad57b95aa7dcc3ed74e928639ec7d2095bd28c4171966f",
+      "icon.svg": "9345590485695df62be1f80b34ddf7df3eb6cbec9dfe8ffbc5ef1890c0760bf9",
+      "init.luau": "a1733d24b2f9c3c2a0962efcc4d9f32db4531f2074a7a9894af1e65dc510c3eb",
+      "locales/en.json": "f7ec3494577627b00670712914045bb66324f638a072beeab77eb80c0e59ede6",
+      "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
+    },
+    "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
+    "sig": "cBxuYlupZrmJnNUTP9C2x0fUrX8veOhO0mwUVqC4J5z8k58KWRuxH5DTeF7ObJDvRZgpQaod4djnVYrq8Fz5CQ"
+  },
+  "version": "0.1.0"
+}

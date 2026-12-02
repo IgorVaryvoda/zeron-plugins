@@ -1,0 +1,36 @@
+{
+  "title": "Secure Paste",
+  "tooltip": "Secure Paste (vault a secret out of chat transcripts)",
+  "command": {
+    "open": "Secure Paste",
+    "redact": "Vault Secrets in Draft"
+  },
+  "banner": {
+    "detected": "{n, plural, one {Secret detected in draft} other {# secrets detected in draft}}",
+    "vault_action": "Vault & replace",
+    "ignore_action": "Ignore"
+  },
+  "dialog": {
+    "title": "Secure Paste",
+    "body": "Stored locally in a chmod 0600 file under ~/.cache/zeron-secure-paste — never written to chat history or synced.",
+    "label_field": "Label or env var (optional)",
+    "label_placeholder": "e.g. TINKER_API_KEY, LENS_TOKEN",
+    "secret_field": "Secret value",
+    "secret_placeholder": "Paste API key, token, or private key",
+    "confirm": "Vault & insert reference",
+    "confirm_request": "Vault & send file path to agent",
+    "cancel": "Cancel",
+    "request_badge": "Agent requested secret",
+    "active_heading": "Active vaulted secrets",
+    "shred_all": "Shred all",
+    "insert": "Insert",
+    "shred": "Shred"
+  },
+  "toast": {
+    "vaulted": "Vaulted {label} → 0600 file ({hours}h TTL)",
+    "vaulted_many": "Vaulted {n} secrets → 0600 files ({hours}h TTL)",
+    "shredded": "Shredded {label}",
+    "shredded_all": "Shredded {n} vaulted secrets",
+    "error": "Secure Paste failed: {err}"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "commands": [
+    "git"
+  ],
+  "description": "Live production release-manifest vs git branch drift HUD in Zeron's title bar. See deployed SHA, commits unshipped on staging and dev, and inspect pending commits in one click.",
+  "entry": "init.luau",
+  "icon": "icon.svg",
+  "id": "release-drift",
+  "name": "Release Drift",
+  "permissions": [
+    "ui.add",
+    "network",
+    "service",
+    "commands",
+    "sessions.read",
+    "links.open"
+  ],
+  "service": "service.luau",
+  "settings": [
+    {
+      "default": "https://www.sirv.studio/api/release-manifest",
+      "description": "Public JSON endpoint returning buildId, sha, commit, or gitSha (plus optional productVersionLabel / version).",
+      "id": "manifest_url",
+      "kind": "text",
+      "label": "Production release manifest URL",
+      "placeholder": "https://www.sirv.studio/api/release-manifest",
+      "section": "Release Source"
+    },
+    {
+      "default": "",
+      "description": "Leave blank to auto-detect whichever Zeron project checkout contains the deployed production commit.",
+      "id": "repo_path",
+      "kind": "folder",
+      "label": "Git repository folder (optional)",
+      "section": "Git Refs"
+    },
+    {
+      "default": "origin/main",
+      "id": "main_ref",
+      "kind": "text",
+      "label": "Production git ref",
+      "section": "Git Refs"
+    },
+    {
+      "default": "origin/staging",
+      "id": "staging_ref",
+      "kind": "text",
+      "label": "Staging git ref",
+      "section": "Git Refs"
+    },
+    {
+      "default": "origin/dev",
+      "id": "dev_ref",
+      "kind": "text",
+      "label": "Dev git ref",
+      "section": "Git Refs"
+    },
+    {
+      "default": 5,
+      "id": "poll_minutes",
+      "kind": "number",
+      "label": "Refresh interval",
+      "max": 60,
+      "min": 1,
+      "section": "Monitor",
+      "step": 1,
+      "unit": "minutes"
+    },
+    {
+      "default": "cmd+shift+d",
+      "id": "shortcut",
+      "kind": "shortcut",
+      "label": "Open Release Drift",
+      "section": "Shortcut"
+    }
+  ],
+  "signature": {
+    "files": {
+      "README.md": "c1ef044fbb2bfba3d2789cd5cae6f6ed5293f9384ec167f299c1ecb36c7c9c7a",
+      "icon.svg": "5ad19936039b66f8c454d9075456aa7d9e55c7859eab4df463158ebcacb0984b",
+      "init.luau": "f19efaa8e06bbfc3c5acae0541314691a54f51f9811c7a85983b4932afa59f06",
+      "locales/en.json": "7ed94e95c8af8417c346d9f4ef79f0e44bebe6a516b5a3ce0f6e121102d89cf9",
+      "service.luau": "24fa03bcd003155bcabe09c6021026cea74cc4100b1543102ba25495fd7d542e",
+      "zeron.luau": "178b79b55566c9643b26181539b8e1348482179a169da98ba384cd66f3f8a483"
+    },
+    "key": "XdN-ww6owxu2SjaSu7p1tna9XcWxr2cmlBlFOvQEp-A",
+    "sig": "tNyMUqYTy-Xhmw11hEO6w94qQMTD9Jujc2cEV48B_xiKwwBbUttbAKZRHI9qvUOuzeYtPpaHrdru1LpXEAt9Dw"
+  },
+  "version": "0.1.0"
+}
